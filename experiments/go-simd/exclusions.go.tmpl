@@ -1,0 +1,72 @@
+// Benchmark-only replacement for exclusions.go. Each field row stores
+// four or eight consecutive words, one bit per original calendar.
+package scheduler
+
+import (
+ "math/bits"
+ "simd/archsimd"
+ "time"
+)
+
+const lanes = WIDTH
+type rowWords = [lanes]uint64
+type exclusionBlock struct {
+ month [13]rowWords
+ day [32]rowWords
+ weekday [7]rowWords
+ hour [24]rowWords
+ minute, second [60]rowWords
+}
+
+func indexExclusions(cals []*compiledCalendar) []exclusionBlock {
+ if !archsimd.X86.FEATURE() { panic("benchmark CPU lacks FEATURE") }
+ if len(cals)<8 {return nil}
+ const width=64*lanes
+ blocks:=make([]exclusionBlock,(len(cals)+width-1)/width)
+ for i,c:=range cals {
+ b:=&blocks[i/width]
+ lane:=i/64%lanes
+ add:=func(dst []rowWords,m fieldMask){
+ for m!=0 {
+ j:=bits.TrailingZeros64(uint64(m))
+ if j<len(dst){dst[j][lane]|=1<<(i%64)}
+ m&=m-1
+ }
+ }
+ add(b.month[:],c.month)
+ add(b.day[:],c.dayOfMonth)
+ add(b.weekday[:],c.dayOfWeek)
+ add(b.hour[:],c.hour)
+ add(b.minute[:],c.minute)
+ add(b.second[:],c.second)
+ }
+ return blocks
+}
+
+func (cs *CompiledSpec) indexedExclusion(stop searchStop,t time.Time) bool {
+ local:=t.In(cs.tz)
+ y,m,d:=local.Date()
+ h,min,s:=local.Clock()
+ w:=local.Weekday()
+ for i:=range cs.blocks {
+ if stop.canceled(){return false}
+ b:=&cs.blocks[i]
+ mask:=archsimd.LoadUint64xWIDTHArray(&b.month[m]).
+ And(archsimd.LoadUint64xWIDTHArray(&b.day[d])).
+ And(archsimd.LoadUint64xWIDTHArray(&b.weekday[w])).
+ And(archsimd.LoadUint64xWIDTHArray(&b.hour[h])).
+ And(archsimd.LoadUint64xWIDTHArray(&b.minute[min])).
+ And(archsimd.LoadUint64xWIDTHArray(&b.second[s]))
+ if ZERO {continue}
+ var words rowWords
+ mask.StoreArray(&words)
+ for lane,bitsLeft:=range words {
+ for bitsLeft!=0 {
+ j:=bits.TrailingZeros64(bitsLeft)
+ if cs.excludes[64*(i*lanes+lane)+j].year(y){return true}
+ bitsLeft&=bitsLeft-1
+ }
+ }
+ }
+ return false
+}

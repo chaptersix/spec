@@ -1,0 +1,58 @@
+[
+  {
+    "name": "ordinary",
+    "source": "DTSTART:20260101T090000Z\nRRULE:FREQ=MONTHLY;BYHOUR=9",
+    "after": "2026-01-01T08:00:00Z",
+    "want": "2026-01-01T09:00:00Z",
+    "months": 1, "days": 1, "transitions": 0, "cycles": 0, "rejected": 0
+  },
+  {
+    "name": "monthly",
+    "source": "DTSTART;TZID=America/New_York:20260101T090000\nRRULE:FREQ=MONTHLY;BYHOUR=9;COUNT=900",
+    "after": "2100-12-01T13:59:59Z",
+    "want": "2100-12-01T14:00:00Z",
+    "months": 901, "days": 902, "transitions": 300, "cycles": 0, "rejected": 0
+  },
+  {
+    "name": "irregular",
+    "source": "DTSTART:20000101T000000Z\nRRULE:FREQ=SECONDLY;INTERVAL=61;BYSECOND=0,17;COUNT=1000000",
+    "after": "2057-12-27T12:36:16Z",
+    "want": "2057-12-27T12:36:17Z",
+    "months": 2, "days": 16, "transitions": 0, "cycles": 347, "rejected": 0
+  },
+  {
+    "name": "excluded-years",
+    "source": "{\"cronString\":[\"* * * * * * *\"],\"excludeCalendar\":[{\"second\":\"*\",\"minute\":\"*\",\"hour\":\"*\",\"year\":\"2000-2099\"}]}",
+    "after": "2026-01-01T00:00:00Z",
+    "want": "2100-01-01T00:00:00Z",
+    "months": 0, "days": 0, "transitions": 0, "cycles": 0, "rejected": 1
+  },
+  {
+    "name": "dense",
+    "source": "{\"interval\":[{\"interval\":\"1s\"}],\"excludeCalendar\":[{\"dayOfMonth\":\"1\",\"hour\":\"*\",\"minute\":\"*\",\"second\":\"*\"}],\"endTime\":\"2026-01-02T00:00:00Z\"}",
+    "after": "2025-12-31T23:59:59Z",
+    "want": "2026-01-02T00:00:00Z",
+    "months": 0, "days": 0, "transitions": 0, "cycles": 0, "rejected": 1
+  },
+  {
+    "name": "split-years",
+    "source": "{\"cronString\":[\"* * * * * * *\"],\"excludeCalendar\":[{\"hour\":\"*\",\"minute\":\"*\",\"second\":\"0-29\",\"year\":\"2000-2099\"},{\"hour\":\"*\",\"minute\":\"*\",\"second\":\"30-59\",\"year\":\"2000-2099\"}]}",
+    "after": "2026-01-01T00:00:00Z",
+    "want": "2100-01-01T00:00:00Z",
+    "months": 0, "days": 0, "transitions": 0, "cycles": 0, "rejected": 1
+  },
+  {
+    "name": "overlap-day",
+    "source": "{\"cronString\":[\"* * * * * * *\"],\"excludeCalendar\":[{\"hour\":\"0-12\",\"minute\":\"*\",\"second\":\"*\",\"dayOfMonth\":\"1\"},{\"hour\":\"12-23\",\"minute\":\"0-30\",\"second\":\"*\",\"dayOfMonth\":\"1\"},{\"hour\":\"13-23\",\"minute\":\"30-59\",\"second\":\"*\",\"dayOfMonth\":\"1\"}]}",
+    "after": "2026-01-01T00:00:00Z",
+    "want": "2026-01-02T00:00:00Z",
+    "months": 0, "days": 0, "transitions": 0, "cycles": 0, "rejected": 1
+  },
+  {
+    "name": "clock-hole",
+    "source": "{\"cronString\":[\"* * * * * * *\"],\"excludeCalendar\":[{\"hour\":\"*\",\"minute\":\"0-29\",\"second\":\"0-29\",\"dayOfMonth\":\"1\"},{\"hour\":\"*\",\"minute\":\"30-59\",\"second\":\"30-59\",\"dayOfMonth\":\"1\"}]}",
+    "after": "2026-01-01T00:00:00Z",
+    "want": "2026-01-01T00:00:30Z",
+    "months": 0, "days": 0, "transitions": 0, "cycles": 0, "rejected": 29
+  }
+]

@@ -1,0 +1,23 @@
+[package]
+name = "temporal-schedule-spec"
+version = "0.1.0"
+edition = "2021"
+description = "Native Temporal ScheduleSpec validation and occurrence evaluation"
+license-file = "../LICENSE"
+repository = "https://github.com/chaptersix/spec"
+publish = false
+
+[dependencies]
+chrono = {version="0.4",default-features=false,features=["std"]}
+serde_json = {version="1",features=["raw_value"]}
+serde = {version="1",features=["derive"]}
+farmhash = "1"
+tz-rs = "0.7.3"
+tzdb = "0.7.3"
+base64 = "0.23.1"
+
+[features]
+measure-alloc = []
+# Kept for downstream manifests. SeekCache is available in every build.
+fleet = []
+exclusion-bench = []

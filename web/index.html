@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Schedule preview</title>
+<style>
+body{font:16px/1.5 system-ui;color:#162d3b;background:#f5f7fa;margin:5vh auto;padding:0 5%;max-width:930px}
+h1{letter-spacing:-.04em;margin:0} small{font-weight:600;color:#126854}
+textarea,button{font:inherit;border-radius:7px;padding:12px}
+textarea{font:14px/1.6 monospace;width:100%;box-sizing:border-box;border:1px solid #96aabe;margin:10px 0}
+button{background:#154f47;color:white;border:none;cursor:pointer;padding:10px 22px}
+table{width:100%;text-align:left;border-collapse:collapse;font-variant-numeric:tabular-nums}
+td,th{padding:10px 3px;border-bottom:1px solid #ccd7df}div{overflow:auto}
+</style>
+<small>Temporal · Local WebAssembly</small>
+<h1>Schedule preview</h1>
+<p>Calculations run in your browser. This experimental calculator may differ from older server versions around DST transitions and interval boundaries.</p>
+<label for="input">Schedule request</label>
+<textarea id="input" rows="10" spellcheck="false">{
+  "spec": {
+    "cronString": ["30 9 * * 1-5"],
+    "timezoneName": "America/Chicago",
+    "jitter": "60s"
+  },
+  "after": "2026-03-06T00:00:00Z",
+  "seed": "example",
+  "count": 5
+}</textarea>
+<button id="run">Preview times</button>
+<p role="status" id="status"></p>
+<div><table><thead><tr><th>Nominal UTC</th><th>Jittered UTC</th></tr></thead><tbody></tbody></table></div>
+<script>
+const statusLine=document.querySelector('#status'), body=document.querySelector('tbody');
+let worker;
+function run(){
+  worker?.terminate();
+  worker=new Worker("worker.js");
+  const current=worker;
+  body.replaceChildren();
+  statusLine.textContent="Calculating…";
+  const timer=setTimeout(()=>finish({error:"Preview timed out."}),15000);
+  function finish(result){
+    clearTimeout(timer);
+    if(current!==worker)return;
+    current.terminate();
+    statusLine.textContent=result.error??(result.length+" upcoming occurrences");
+    if(Array.isArray(result))for(const time of result){
+      const row=body.insertRow();
+      for(const value of [time.Nominal,time.Next])row.insertCell().textContent=value;
+    }
+  }
+  worker.onmessage=e=>finish(e.data);
+  worker.onerror=e=>finish({error:e.message});
+  worker.postMessage(document.querySelector('#input').value);
+}
+document.querySelector('#run').onclick=run;
+run();
+</script>
+</html>

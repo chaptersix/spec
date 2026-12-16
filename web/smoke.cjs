@@ -1,0 +1,20 @@
+const fs = require("node:fs");
+const assert = require("node:assert/strict");
+globalThis.crypto ??= require("node:crypto").webcrypto;
+require("./wasm_exec.js");
+(async () => {
+  const go = new Go();
+  const {instance} = await WebAssembly.instantiate(fs.readFileSync(__dirname+"/preview.wasm"),go.importObject);
+  go.run(instance);
+  const preview = req => JSON.parse(previewSchedule(JSON.stringify(req)));
+  const req = JSON.parse(fs.readFileSync(__dirname+"/index.html","utf8").match(/<textarea[^>]*>([^<]*)<\/textarea>/)[1]);
+  const rows = preview(req);
+  assert.equal(rows.length,5,JSON.stringify(rows));
+  assert.equal(rows[0].Nominal,"2026-03-06T15:30:00Z");
+  assert.equal(rows[1].Nominal,"2026-03-09T14:30:00Z");
+  assert.deepEqual(preview(req),rows);
+  assert.equal(preview({spec:{interval:[{interval:"60s"}]},count:1,after:"2026-01-01T00:00:00Z"})[0].Next,"2026-01-01T00:01:00Z");
+  assert.equal(preview({}).code, "invalid_request");
+  assert.equal(preview({...req, spec: {}}).code, "invalid_spec");
+  console.log("WebAssembly checks passed");
+})().catch(e=>{console.error(e);process.exitCode=1});
